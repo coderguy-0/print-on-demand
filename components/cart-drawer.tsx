@@ -1,9 +1,11 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useCart } from "@/components/cart-provider";
 import { ArrowIcon, BagIcon, CloseIcon } from "@/components/icons";
 import { formatPrice } from "@/lib/format";
+import { MAX_QUANTITY_PER_LINE } from "@/lib/pricing";
 
 export default function CartDrawer() {
   const {
@@ -91,10 +93,16 @@ export default function CartDrawer() {
                       <button
                         onClick={() => updateQuantity(product.id, size, 1)}
                         aria-label={`Add one ${product.name} (size ${size})`}
+                        disabled={quantity >= MAX_QUANTITY_PER_LINE}
                       >
                         +
                       </button>
                     </div>
+                    {quantity >= MAX_QUANTITY_PER_LINE && (
+                      <span className="cart-line-limit">
+                        Maximum {MAX_QUANTITY_PER_LINE} per order
+                      </span>
+                    )}
                     <button
                       className="cart-line-remove"
                       onClick={() => removeLine(product.id, size)}
@@ -111,13 +119,14 @@ export default function CartDrawer() {
                 <span>Subtotal</span>
                 <strong>{formatPrice(subtotal)}</strong>
               </div>
-              <p>Shipping and taxes are calculated at checkout.</p>
-              <button className="dark-button checkout-button" disabled>
-                Checkout — coming next <ArrowIcon />
-              </button>
-              <span className="checkout-note">
-                Checkout is not connected yet. This is a storefront preview.
-              </span>
+              <p>Delivery is calculated at checkout.</p>
+              <Link
+                className="dark-button checkout-button"
+                href="/checkout"
+                onClick={closeCart}
+              >
+                Checkout <ArrowIcon />
+              </Link>
             </div>
           </>
         )}

@@ -9,6 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { MAX_QUANTITY_PER_LINE } from "@/lib/pricing";
 import { getProductById, type Product } from "@/lib/products";
 
 export type CartLine = {
@@ -23,12 +24,15 @@ type CartContextValue = {
   lines: CartLineWithProduct[];
   itemCount: number;
   subtotal: number;
+  /** False until the saved cart has been read from this device. */
+  isReady: boolean;
   isCartOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
   addItem: (productId: string, size: string, quantity?: number) => void;
   updateQuantity: (productId: string, size: string, change: number) => void;
   removeLine: (productId: string, size: string) => void;
+  clearCart: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -51,6 +55,11 @@ function isValidCartLine(value: unknown): value is CartLine {
   );
 }
 
+/** Keep a line quantity a whole number within what one order may contain. */
+function clampQuantity(quantity: number): number {
+  return Math.min(MAX_QUANTITY_PER_LINE, Math.max(1, Math.floor(quantity)));
+}
+
 export function CartProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -62,7 +71,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
       if (savedCart) {
         const parsed: unknown = JSON.parse(savedCart);
         if (Array.isArray(parsed)) {
-          setCart(parsed.filter(isValidCartLine));
+          setCart(
+            parsed.filter(isValidCartLine).map((line) => ({
+              productId: line.productId,
+              size: line.size,
+              quantity: clampQuantity(line.quantity),
+            })),
+          );
         }
       }
     } catch {
@@ -90,10 +105,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
         return existing
           ? current.map((line) =>
               line.productId === productId && line.size === size
-                ? { ...line, quantity: line.quantity + quantity }
+                ? { ...line, quantity: clampQuantity(line.quantity + quantity) }
                 : line,
             )
-          : [...current, { productId, size, quantity }];
+          : [...current, { productId, size, quantity: clampQuantity(quantity) }];
       });
       setIsCartOpen(true);
     },
@@ -106,7 +121,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
         current
           .map((line) =>
             line.productId === productId && line.size === size
-              ? { ...line, quantity: line.quantity + change }
+              ? {
+                  ...line,
+                  quantity: Math.min(
+                    MAX_QUANTITY_PER_LINE,
+                    line.quantity + change,
+                  ),
+                }
               : line,
           )
           .filter((line) => line.quantity > 0),
@@ -123,11 +144,17 @@ export function CartProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const clearCart = useCallback(() => setCart([]), []);
+
+  // Saved lines can outlive the catalogue: skip any whose product or size is
+  // no longer sold, so the bag only ever shows what can actually be ordered.
   const lines = useMemo<CartLineWithProduct[]>(() => {
     const resolved: CartLineWithProduct[] = [];
     for (const line of cart) {
       const product = getProductById(line.productId);
-      if (product) resolved.push({ ...line, product });
+      if (product && product.sizes.includes(line.size)) {
+        resolved.push({ ...line, product });
+      }
     }
     return resolved;
   }, [cart]);
@@ -147,23 +174,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
       lines,
       itemCount,
       subtotal,
+      isReady: hasLoadedCart,
       isCartOpen,
       openCart,
       closeCart,
       addItem,
       updateQuantity,
       removeLine,
+      clearCart,
     }),
     [
       lines,
       itemCount,
       subtotal,
+      hasLoadedCart,
       isCartOpen,
       openCart,
       closeCart,
       addItem,
       updateQuantity,
       removeLine,
+      clearCart,
     ],
   );
 

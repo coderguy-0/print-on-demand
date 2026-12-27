@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useCart } from "@/components/cart-provider";
 import { ArrowIcon } from "@/components/icons";
+import { MAX_QUANTITY_PER_LINE } from "@/lib/pricing";
 import type { Product } from "@/lib/products";
 
 export default function ProductPurchase({ product }: { product: Product }) {
@@ -52,8 +53,11 @@ export default function ProductPurchase({ product }: { product: Product }) {
           <span aria-live="polite">{quantity}</span>
           <button
             type="button"
-            onClick={() => setQuantity((value) => Math.min(9, value + 1))}
+            onClick={() =>
+              setQuantity((value) => Math.min(MAX_QUANTITY_PER_LINE, value + 1))
+            }
             aria-label="Increase quantity"
+            disabled={quantity >= MAX_QUANTITY_PER_LINE}
           >
             +
           </button>

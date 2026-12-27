@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useCart } from "@/components/cart-provider";
 import { ArrowIcon, BagIcon } from "@/components/icons";
+import { SUPPORT_EMAIL } from "@/lib/site";
 
 export default function SiteHeader() {
   const { itemCount, openCart } = useCart();
@@ -49,7 +50,7 @@ export default function SiteHeader() {
         </Link>
 
         <div className="header-actions">
-          <a className="account-link" href="mailto:hello@stillformstudio.in">
+          <a className="account-link" href={`mailto:${SUPPORT_EMAIL}`}>
             Contact
           </a>
           <button
@@ -74,7 +75,7 @@ export default function SiteHeader() {
           <Link href="/#journal" onClick={closeMobileMenu}>
             Journal <ArrowIcon />
           </Link>
-          <a href="mailto:hello@stillformstudio.in" onClick={closeMobileMenu}>
+          <a href={`mailto:${SUPPORT_EMAIL}`} onClick={closeMobileMenu}>
             Contact <ArrowIcon />
           </a>
         </nav>
